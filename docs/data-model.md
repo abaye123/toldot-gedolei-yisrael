@@ -122,13 +122,56 @@ Every leaf of `fields` is a **claim** (or `null` / `[]` when unknown):
 - `ref` (optional, on teachers / students / family claims) is the id in
   `data/people.json` of the person mentioned, so the card can link to his
   own entry. It is set by `scripts/link_refs.py` (from Wikidata relations
-  first, then unique name + era matches), never by hand in the entry;
-  manual decisions go to `data/review/ref-overrides.json`.
+  first, then supported name matches), never by hand in the entry;
+  manual decisions go to `data/review/ref-overrides.json` (see below).
 - `editorial` is a pseudo-provider for conventions applied by the writer and
   not taken from any source (honorifics, the customary form of a title). It
   needs no credit.
 - Composed prose (`summary`, `remember`, work `description`) lists every
   source it drew on.
+
+### Linking relatives
+
+Family links use the claim's exact `relation`: a father is matched against
+Wikidata's father property, a child against its child property, and so on.
+A direct relative must have matching relation evidence in the subject's or
+candidate's snapshot. A unique name and a compatible era alone do not
+establish parenthood. Compound or unrecognized relations cannot borrow a
+direct relative's Wikidata identity. Their name fallback is blocked when
+either snapshot identifies the candidate as a direct relative.
+
+Missing or ambiguous evidence leaves the name visible without a link. This
+can reduce the number of links when regenerating the collection; review
+unresolved candidates against the raw sources before adding an override.
+Teacher/student matching keeps its existing name-and-era fallback.
+
+Manual family decisions should include the exact relation and name:
+
+```json
+{
+ "Q2891454|family|אביו|רבי אברהם מרדכי אלתר": null,
+ "Q2899009|family|בעל נכדתו|רבי מנחם מנדל אלתר": "Q7216658",
+ "Q7216658|family|אחיו|האמרי אמת מגור": "Q2623065"
+}
+```
+
+The first suppresses the Sfat Emet's father's wrong link while preserving
+the son's link. The second records a verified extended relationship:
+the [Waks source](../data/raw/wikipedia/Q2899009.wikitext) nests Menachem
+Mendel beneath Yuta and Moshe Prywes, and
+[Menachem Mendel's source](../data/raw/wikipedia/Q7216658.wikitext)
+identifies Moshe Prywes as his father-in-law from his second marriage.
+The third preserves the brother named explicitly in the same source, whose
+Wikidata snapshot has no sibling statement.
+The legacy `<entry>|<field>|<name>` keys remain supported; a family key
+including the relation takes precedence, including when its value is `null`.
+
+Regenerate only reviewed entries with repeatable `--entry ID` arguments.
+Scoped runs write `data/review/refs-unresolved-selected.csv`, preserving the
+collection-wide review report. Run `python -m unittest discover -s tests`
+and `python scripts/validate.py` before committing the regenerated entries.
+Release assets are built from those entries, so users need a new release
+tag to receive the corrections.
 
 ### Source registry
 

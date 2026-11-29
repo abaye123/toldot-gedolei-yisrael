@@ -1,0 +1,35 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Run regression tests
+        run: python -m unittest discover -s tests -p 'test*.py' -v
+
+      - name: Validate entries
+        run: python scripts/validate.py
+
+      - name: Build release assets
+        run: python scripts/package_release.py ci-validation --out "$RUNNER_TEMP/biographies-release"
+
+      - name: Verify release checksums
+        working-directory: ${{ runner.temp }}/biographies-release
+        run: sha256sum --check SHA256SUMS
